@@ -48,6 +48,9 @@ export const KIND_COLORS: Record<CreatureKind, string[]> = {
 
 const KINDS = Object.keys(KIND_COLORS) as CreatureKind[];
 
+// Per-load prefix: a hot reload re-runs this module and resets the counter while creatures
+// created by the previous load are still on screen, so bare counters would collide.
+const ID_PREFIX = `c${Date.now().toString(36)}_`;
 let nextId = 0;
 
 function pick<T>(items: readonly T[], rng: Rng): T {
@@ -63,7 +66,7 @@ export function createCreature(bounds: Bounds, rng: Rng = Math.random): Creature
   const speed = 40 + 50 * rng();
   const angle = rng() * 2 * Math.PI;
   return {
-    id: `c${nextId++}`,
+    id: `${ID_PREFIX}${nextId++}`,
     kind,
     color,
     generation: 0,
@@ -90,7 +93,7 @@ export function splitCreature(
     const scale = CHILD_SCALE_MIN + (CHILD_SCALE_MAX - CHILD_SCALE_MIN) * rng();
     const size = Math.max(MIN_CREATURE_SIZE, parent.size * scale);
     children.push({
-      id: `c${nextId++}`,
+      id: `${ID_PREFIX}${nextId++}`,
       kind: parent.kind,
       color: parent.color,
       generation: parent.generation + 1,
