@@ -8,7 +8,7 @@ import Animated, {
 } from 'react-native-reanimated';
 
 import { CreatureArt } from './CreatureArt';
-import type { CreatureModel } from './spawn';
+import { type CreatureModel, WANDER_DECAY, WANDER_JITTER, WANDER_MAX_TURN } from './spawn';
 
 export interface CreatureEntry {
   x: SharedValue<number>;
@@ -29,6 +29,8 @@ export function Creature({ model, boundsW, boundsH, register }: Props) {
   const y = useSharedValue(model.y);
   const vx = useSharedValue(model.vx);
   const vy = useSharedValue(model.vy);
+  const turnRate = useSharedValue(model.turnRate);
+  const wander = model.motion === 'wander';
 
   // Model is immutable per id; register once for hit-testing.
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -37,6 +39,19 @@ export function Creature({ model, boundsW, boundsH, register }: Props) {
   useFrameCallback((info) => {
     'worklet';
     const dt = (info.timeSincePreviousFrame ?? 16) / 1000;
+    if (wander) {
+      const drifted = (turnRate.value + (Math.random() - 0.5) * WANDER_JITTER * Math.sqrt(dt)) * (1 - WANDER_DECAY * dt);
+      turnRate.value = Math.max(-WANDER_MAX_TURN, Math.min(WANDER_MAX_TURN, drifted));
+    }
+    if (turnRate.value !== 0) {
+      // Rotate the heading; speed is unchanged.
+      const a = turnRate.value * dt;
+      const cos = Math.cos(a);
+      const sin = Math.sin(a);
+      const ovx = vx.value;
+      vx.value = ovx * cos - vy.value * sin;
+      vy.value = ovx * sin + vy.value * cos;
+    }
     let nx = x.value + vx.value * dt;
     let ny = y.value + vy.value * dt;
     const maxX = boundsW.value - size;

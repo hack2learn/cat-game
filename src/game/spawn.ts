@@ -1,6 +1,8 @@
 export type CreatureKind = 'fish' | 'clownfish' | 'puffer' | 'jellyfish' | 'crab' | 'octopus';
+/** straight: bounces in lines; circle: turns at a constant rate; wander: turn rate drifts randomly. */
+export type CreatureMotion = 'straight' | 'circle' | 'wander';
 
-/** x,y = top-left corner in points; vx,vy in points per second. */
+/** x,y = top-left corner in points; vx,vy in points per second; turnRate in rad/s (+ = clockwise on screen). */
 export interface CreatureModel {
   id: string;
   kind: CreatureKind;
@@ -11,6 +13,8 @@ export interface CreatureModel {
   y: number;
   vx: number;
   vy: number;
+  motion: CreatureMotion;
+  turnRate: number;
 }
 
 export type Rng = () => number;
@@ -37,6 +41,17 @@ export const CHILD_SPEED_FACTOR = 1.6;
 /** Hit if distance(touch, center) <= size * HIT_RADIUS_FACTOR (generous for paws). */
 export const HIT_RADIUS_FACTOR = 0.55;
 
+/** Chance of each motion for a new creature (each child re-rolls); the rest move straight. */
+export const CIRCLE_CHANCE = 0.35;
+export const WANDER_CHANCE = 0.35;
+/** Circling turn rate magnitude range (rad/s); circle radius = speed / turnRate. */
+export const CIRCLE_TURN_MIN = 0.5;
+export const CIRCLE_TURN_MAX = 1.1;
+/** Wander: turn rate random-walks with this strength (rad/s per √s), decays toward 0 at this rate (1/s), capped at max (rad/s). */
+export const WANDER_JITTER = 4;
+export const WANDER_DECAY = 0.5;
+export const WANDER_MAX_TURN = 1.5;
+
 export const KIND_COLORS: Record<CreatureKind, string[]> = {
   fish: ['#FFB300', '#7E57C2', '#26A69A'],
   clownfish: ['#FF7043'],
@@ -57,6 +72,15 @@ function pick<T>(items: readonly T[], rng: Rng): T {
   return items[Math.min(items.length - 1, Math.floor(rng() * items.length))];
 }
 
+function randomMotion(rng: Rng): Pick<CreatureModel, 'motion' | 'turnRate'> {
+  const r = rng();
+  if (r < CIRCLE_CHANCE) {
+    const magnitude = CIRCLE_TURN_MIN + (CIRCLE_TURN_MAX - CIRCLE_TURN_MIN) * rng();
+    return { motion: 'circle', turnRate: rng() < 0.5 ? -magnitude : magnitude };
+  }
+  return { motion: r < CIRCLE_CHANCE + WANDER_CHANCE ? 'wander' : 'straight', turnRate: 0 };
+}
+
 export function createCreature(bounds: Bounds, rng: Rng = Math.random): CreatureModel {
   const kind = pick(KINDS, rng);
   const color = pick(KIND_COLORS[kind], rng);
@@ -75,6 +99,7 @@ export function createCreature(bounds: Bounds, rng: Rng = Math.random): Creature
     y,
     vx: Math.cos(angle) * speed,
     vy: Math.sin(angle) * speed,
+    ...randomMotion(rng),
   };
 }
 
@@ -102,6 +127,7 @@ export function splitCreature(
       y: center.y - size / 2,
       vx: Math.cos(angle) * speed,
       vy: Math.sin(angle) * speed,
+      ...randomMotion(rng),
     });
   }
   return children;
