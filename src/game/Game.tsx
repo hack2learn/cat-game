@@ -6,6 +6,7 @@ import { useSharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
+import { Bubbles } from './Bubbles';
 import { Creature, type CreatureEntry } from './Creature';
 import { PopBurst } from './PopBurst';
 import {
@@ -127,6 +128,8 @@ export function Game() {
         <Rect x={0} y={0} width={dims.width} height={dims.height} fill="url(#sea)" />
         <Rect x={0} y={dims.height * 0.94} width={dims.width} height={dims.height * 0.06} fill="#F4D58D" />
       </Svg>
+
+      <Bubbles boundsW={boundsW} boundsH={boundsH} />
 
       <View style={StyleSheet.absoluteFill} onTouchStart={onTouchStart}>
         {creatures.map((c) => (
