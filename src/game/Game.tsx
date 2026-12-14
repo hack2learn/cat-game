@@ -141,6 +141,7 @@ export function Game() {
         pointerEvents="box-none"
         style={[
           StyleSheet.absoluteFill,
+          styles.overlay,
           { paddingTop: insets.top, paddingBottom: insets.bottom, paddingLeft: insets.left, paddingRight: insets.right },
         ]}
       >
@@ -164,10 +165,11 @@ export function Game() {
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: '#01579B' },
+  overlay: { justifyContent: 'flex-end' },
   counter: {
     alignSelf: 'center',
-    marginTop: 12,
-    fontSize: 44,
+    marginBottom: 8,
+    fontSize: 24,
     fontWeight: '800',
     color: '#fff',
     textShadowColor: 'rgba(0,0,0,0.4)',
