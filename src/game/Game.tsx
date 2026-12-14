@@ -9,6 +9,7 @@ import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { Bubbles } from './Bubbles';
 import { Creature, type CreatureEntry } from './Creature';
 import { PopBurst } from './PopBurst';
+import { Seabed } from './Seabed';
 import {
   AUTO_SPAWN_MAX_POPULATION,
   createCreature,
@@ -129,6 +130,7 @@ export function Game() {
         <Rect x={0} y={dims.height * 0.94} width={dims.width} height={dims.height * 0.06} fill="#F4D58D" />
       </Svg>
 
+      <Seabed width={dims.width} height={dims.height} />
       <Bubbles boundsW={boundsW} boundsH={boundsH} />
 
       <View style={StyleSheet.absoluteFill} onTouchStart={onTouchStart}>
