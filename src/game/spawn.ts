@@ -28,7 +28,11 @@ export const AUTO_SPAWN_MAX_POPULATION = 8;
 export const MAX_TOTAL_CREATURES = 30;
 /** gen0 -> 3 children, gen1 -> 2 children, gen2 pops (no children). */
 export const SPLIT_COUNTS = [3, 2];
-export const CHILD_SCALE = 0.6;
+/** Each child gets its own random scale of the parent's size in [MIN, MAX]. */
+export const CHILD_SCALE_MIN = 0.6;
+export const CHILD_SCALE_MAX = 0.85;
+/** Children never shrink below this (pt), so they stay easy for paws to hit. */
+export const MIN_CREATURE_SIZE = 80;
 export const CHILD_SPEED_FACTOR = 1.6;
 /** Hit if distance(touch, center) <= size * HIT_RADIUS_FACTOR (generous for paws). */
 export const HIT_RADIUS_FACTOR = 0.55;
@@ -79,11 +83,12 @@ export function splitCreature(
 ): CreatureModel[] {
   if (parent.generation >= SPLIT_COUNTS.length) return [];
   const n = SPLIT_COUNTS[parent.generation];
-  const size = parent.size * CHILD_SCALE;
   const speed = Math.hypot(parent.vx, parent.vy) * CHILD_SPEED_FACTOR;
   const children: CreatureModel[] = [];
   for (let i = 0; i < n; i++) {
     const angle = (2 * Math.PI * i) / n + rng() * 0.5;
+    const scale = CHILD_SCALE_MIN + (CHILD_SCALE_MAX - CHILD_SCALE_MIN) * rng();
+    const size = Math.max(MIN_CREATURE_SIZE, parent.size * scale);
     children.push({
       id: `c${nextId++}`,
       kind: parent.kind,
