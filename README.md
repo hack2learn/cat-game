@@ -11,8 +11,8 @@ Built with Expo (SDK 58) and TypeScript. Runs on iPhone and iPad through Expo Go
 You need Node.js 22.13 or newer.
 
 ```sh
-git clone git@github.com:hack2learn/cat-fish-game.git
-cd cat-fish-game
+git clone git@github.com:hack2learn/cat-game.git
+cd cat-game
 npm install
 ```
 
