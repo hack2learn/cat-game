@@ -44,7 +44,7 @@ Keep the terminal running while you play. Edits to the code reload on the device
 
 - The start screen shows two maps: **Ocean** and **Tree**. Tap one to play it. Each map's counter starts at 0.
 - Ocean — tap a creature: big ones split into 3, medium ones into 2, small ones pop. Every hit adds 1 to the counter.
-- Tree — birds fly around a tree and a random bird chirps every few seconds (a ♪ appears above it). Tapping a bird makes it chirp and fly off the screen; every hit adds 1 to the counter.
+- Tree — birds fly around a big tree and land on its branches for a few seconds; a random bird chirps every few seconds (a ♪ appears above it). Tapping a bird makes it chirp and fly off the screen; every hit adds 1 to the counter.
 - Multiple paws (fingers) at once all count.
 - A new creature appears every few seconds, up to 8 on screen.
 - Reset the counter: **press and hold** the ↺ button in the top-right corner for 1.5 seconds. Short taps do nothing, so the cat can't reset it.
@@ -68,7 +68,8 @@ Tip for cats: turn on **Guided Access** (Settings → Accessibility → Guided A
 | `src/game/maps.ts` | Map definitions (creatures, hit behavior, sound, scene) |
 | `src/game/Game.tsx` | Game screen: touches, counter, reset and home buttons, sound, haptics, ambient chirps |
 | `src/game/OceanScene.tsx` | Ocean background (water, seabed, bubbles) |
-| `src/game/TreeScene.tsx` | Tree background (sky, tree, grass) |
+| `src/game/TreeScene.tsx` | Tree background (sky, big tree) |
+| `src/game/treeLayout.ts` | Tree branch layout and bird landing timings |
 | `src/game/Creature.tsx` | One swimming creature (movement and wall bounces) |
 | `src/game/CreatureArt.tsx` | SVG drawings of the creatures |
 | `src/game/PopBurst.tsx` | Bubble burst shown on each hit |

@@ -2,25 +2,23 @@ import { StyleSheet, View } from 'react-native';
 import Svg, { Circle, Defs, Line, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 
 import type { SceneProps } from './maps';
+import { BRANCH_WIDTH, TREE_BRANCHES } from './treeLayout';
 
 const LEAF_COLORS = ['#388E3C', '#43A047', '#2E7D32'];
 
 /** Canopy circles as fractions: x of width, y of height, r of min(width, height). */
 const CANOPY = [
-  { x: 0.5, y: 0.25, r: 0.22 },
-  { x: 0.32, y: 0.3, r: 0.17 },
-  { x: 0.68, y: 0.29, r: 0.18 },
-  { x: 0.4, y: 0.15, r: 0.16 },
-  { x: 0.6, y: 0.14, r: 0.16 },
-  { x: 0.22, y: 0.38, r: 0.11 },
-  { x: 0.76, y: 0.34, r: 0.12 },
+  { x: 0.5, y: 0.12, r: 0.26 },
+  { x: 0.25, y: 0.16, r: 0.2 },
+  { x: 0.75, y: 0.15, r: 0.2 },
+  { x: 0.08, y: 0.1, r: 0.16 },
+  { x: 0.92, y: 0.1, r: 0.16 },
 ];
 
 export function TreeScene({ width: w, height: h }: SceneProps) {
   const m = Math.min(w, h);
   const cx = 0.5 * w;
-  const ground = 0.92 * h;
-  const top = 0.35 * h;
+  const top = 0.2 * h;
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="none">
       <Svg style={StyleSheet.absoluteFill} width={w} height={h}>
@@ -31,15 +29,27 @@ export function TreeScene({ width: w, height: h }: SceneProps) {
           </LinearGradient>
         </Defs>
         <Rect x={0} y={0} width={w} height={h} fill="url(#sky)" />
-        <Rect x={0} y={ground} width={w} height={h - ground} fill="#7CB342" />
         <Path
-          d={`M${cx - 0.07 * m} ${ground} L${cx - 0.04 * m} ${top} L${cx + 0.04 * m} ${top} L${cx + 0.07 * m} ${ground} Z`}
+          d={`M${cx - 0.12 * m} ${h} L${cx - 0.06 * m} ${top} L${cx + 0.06 * m} ${top} L${cx + 0.12 * m} ${h} Z`}
           fill="#795548"
         />
-        <Line x1={cx} y1={0.55 * h} x2={cx - 0.28 * w} y2={0.4 * h} stroke="#6D4C41" strokeWidth={0.035 * m} strokeLinecap="round" />
-        <Line x1={cx} y1={0.5 * h} x2={cx + 0.26 * w} y2={0.36 * h} stroke="#6D4C41" strokeWidth={0.035 * m} strokeLinecap="round" />
         {CANOPY.map((c, i) => (
           <Circle key={i} cx={c.x * w} cy={c.y * h} r={c.r * m} fill={LEAF_COLORS[i % LEAF_COLORS.length]} />
+        ))}
+        {TREE_BRANCHES.map((b, i) => (
+          <Line
+            key={`b${i}`}
+            x1={b.x1 * w}
+            y1={b.y1 * h}
+            x2={b.x2 * w}
+            y2={b.y2 * h}
+            stroke="#6D4C41"
+            strokeWidth={BRANCH_WIDTH * m}
+            strokeLinecap="round"
+          />
+        ))}
+        {TREE_BRANCHES.map((b, i) => (
+          <Circle key={`t${i}`} cx={b.x2 * w} cy={b.y2 * h} r={0.07 * m} fill="#43A047" />
         ))}
       </Svg>
     </View>

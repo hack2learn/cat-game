@@ -33,6 +33,7 @@ export function Game({ map, onExit }: { map: MapDef; onExit: () => void }) {
   const insets = useSafeAreaInsets();
   const boundsW = useSharedValue(dims.width);
   const boundsH = useSharedValue(dims.height);
+  const perches = useSharedValue<number[]>(map.perches ? map.perches(dims.width, dims.height) : []);
   const dimsRef = useRef(dims);
   dimsRef.current = dims;
 
@@ -58,7 +59,8 @@ export function Game({ map, onExit }: { map: MapDef; onExit: () => void }) {
   useEffect(() => {
     boundsW.value = dims.width;
     boundsH.value = dims.height;
-  }, [dims.width, dims.height, boundsW, boundsH]);
+    perches.value = map.perches ? map.perches(dims.width, dims.height) : [];
+  }, [dims.width, dims.height, boundsW, boundsH, perches, map]);
 
   useEffect(() => {
     void setAudioModeAsync({ playsInSilentMode: true });
@@ -149,7 +151,7 @@ export function Game({ map, onExit }: { map: MapDef; onExit: () => void }) {
 
       <View style={StyleSheet.absoluteFill} onTouchStart={onTouchStart}>
         {creatures.map((c) => (
-          <Creature key={c.id} model={c} boundsW={boundsW} boundsH={boundsH} register={register} />
+          <Creature key={c.id} model={c} boundsW={boundsW} boundsH={boundsH} perches={perches} register={register} />
         ))}
         {effects.map((e) =>
           e.type === 'pop' ? (
