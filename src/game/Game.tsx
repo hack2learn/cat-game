@@ -4,12 +4,12 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { type GestureResponderEvent, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
-import { Bubbles } from './Bubbles';
+import { ChirpNote } from './ChirpNote';
 import { Creature, type CreatureEntry } from './Creature';
+import { FlyAway } from './FlyAway';
+import type { MapDef } from './maps';
 import { PopBurst } from './PopBurst';
-import { Seabed } from './Seabed';
 import {
   AUTO_SPAWN_MAX_POPULATION,
   createCreature,
@@ -21,16 +21,14 @@ import {
   splitCreature,
 } from './spawn';
 
-interface Burst {
-  id: number;
-  x: number;
-  y: number;
-  size: number;
-}
+type Effect =
+  | { id: number; type: 'pop'; x: number; y: number; size: number }
+  | { id: number; type: 'flyaway'; x: number; y: number; model: CreatureModel }
+  | { id: number; type: 'note'; x: number; y: number };
 
-const BURST_LIFETIME_MS = 500;
+const EFFECT_LIFETIME_MS = { pop: 500, flyaway: 900, note: 1200 } as const;
 
-export function Game() {
+export function Game({ map, onExit }: { map: MapDef; onExit: () => void }) {
   const dims = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const boundsW = useSharedValue(dims.width);
@@ -39,16 +37,23 @@ export function Game() {
   dimsRef.current = dims;
 
   const [creatures, setCreatures] = useState<CreatureModel[]>(() =>
-    Array.from({ length: INITIAL_CREATURES }, () => createCreature(dims)),
+    Array.from({ length: INITIAL_CREATURES }, () => createCreature(dims, map.kinds)),
   );
   const [count, setCount] = useState(0);
-  const [bursts, setBursts] = useState<Burst[]>([]);
+  const [effects, setEffects] = useState<Effect[]>([]);
   const registry = useRef(new Map<string, CreatureEntry>());
   const creaturesRef = useRef(creatures);
   creaturesRef.current = creatures;
-  const burstId = useRef(0);
+  const effectId = useRef(0);
 
-  const player = useAudioPlayer(require('../../assets/pop.wav'));
+  const player = useAudioPlayer(map.hitSound);
+
+  const addEffects = useCallback((added: Effect[]) => {
+    setEffects((prev) => [...prev, ...added]);
+    for (const effect of added) {
+      setTimeout(() => setEffects((prev) => prev.filter((e) => e.id !== effect.id)), EFFECT_LIFETIME_MS[effect.type]);
+    }
+  }, []);
 
   useEffect(() => {
     boundsW.value = dims.width;
@@ -62,11 +67,30 @@ export function Game() {
   useEffect(() => {
     const timer = setInterval(() => {
       setCreatures((prev) =>
-        prev.length < AUTO_SPAWN_MAX_POPULATION ? [...prev, createCreature(dimsRef.current)] : prev,
+        prev.length < AUTO_SPAWN_MAX_POPULATION ? [...prev, createCreature(dimsRef.current, map.kinds)] : prev,
       );
     }, SPAWN_INTERVAL_MS);
     return () => clearInterval(timer);
-  }, []);
+  }, [map.kinds]);
+
+  useEffect(() => {
+    if (!map.ambientChirp) return;
+    let timer: ReturnType<typeof setTimeout>;
+    const schedule = () => {
+      timer = setTimeout(() => {
+        const live = creaturesRef.current.filter((c) => registry.current.has(c.id));
+        if (live.length > 0) {
+          const entry = registry.current.get(live[Math.floor(Math.random() * live.length)].id)!;
+          addEffects([{ id: effectId.current++, type: 'note', x: entry.x.value + entry.size * 0.75, y: entry.y.value }]);
+          player.seekTo(0);
+          player.play();
+        }
+        schedule();
+      }, 3000 + Math.random() * 4000);
+    };
+    schedule();
+    return () => clearTimeout(timer);
+  }, [map.ambientChirp, addEffects, player]);
 
   const register = useCallback((id: string, entry: CreatureEntry) => {
     registry.current.set(id, entry);
@@ -79,7 +103,7 @@ export function Game() {
     const list = creaturesRef.current;
     const hitIds = new Set<string>();
     const children: CreatureModel[] = [];
-    const newBursts: Burst[] = [];
+    const newEffects: Effect[] = [];
 
     for (const touch of e.nativeEvent.changedTouches) {
       for (let i = list.length - 1; i >= 0; i--) {
@@ -91,8 +115,12 @@ export function Game() {
         const cy = entry.y.value + entry.size / 2;
         if (Math.hypot(touch.pageX - cx, touch.pageY - cy) > entry.size * HIT_RADIUS_FACTOR) continue;
         hitIds.add(model.id);
-        children.push(...splitCreature(model, { x: cx, y: cy }));
-        newBursts.push({ id: burstId.current++, x: cx, y: cy, size: entry.size });
+        if (map.onHit === 'split') {
+          children.push(...splitCreature(model, { x: cx, y: cy }));
+          newEffects.push({ id: effectId.current++, type: 'pop', x: cx, y: cy, size: entry.size });
+        } else {
+          newEffects.push({ id: effectId.current++, type: 'flyaway', x: cx, y: cy, model });
+        }
         break;
       }
     }
@@ -108,9 +136,7 @@ export function Game() {
       return [...kept, ...children.slice(0, Math.max(0, room))];
     });
     setCount((c) => c + hits);
-    setBursts((prev) => [...prev, ...newBursts]);
-    const ids = new Set(newBursts.map((b) => b.id));
-    setTimeout(() => setBursts((prev) => prev.filter((b) => !ids.has(b.id))), BURST_LIFETIME_MS);
+    addEffects(newEffects);
 
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     player.seekTo(0);
@@ -119,27 +145,21 @@ export function Game() {
 
   return (
     <View style={styles.root}>
-      <Svg style={StyleSheet.absoluteFill} pointerEvents="none" width={dims.width} height={dims.height}>
-        <Defs>
-          <LinearGradient id="sea" x1="0" y1="0" x2="0" y2="1">
-            <Stop offset="0" stopColor="#4FC3F7" />
-            <Stop offset="1" stopColor="#01579B" />
-          </LinearGradient>
-        </Defs>
-        <Rect x={0} y={0} width={dims.width} height={dims.height} fill="url(#sea)" />
-        <Rect x={0} y={dims.height * 0.94} width={dims.width} height={dims.height * 0.06} fill="#F4D58D" />
-      </Svg>
-
-      <Seabed width={dims.width} height={dims.height} />
-      <Bubbles boundsW={boundsW} boundsH={boundsH} />
+      <map.Scene width={dims.width} height={dims.height} boundsW={boundsW} boundsH={boundsH} />
 
       <View style={StyleSheet.absoluteFill} onTouchStart={onTouchStart}>
         {creatures.map((c) => (
           <Creature key={c.id} model={c} boundsW={boundsW} boundsH={boundsH} register={register} />
         ))}
-        {bursts.map((b) => (
-          <PopBurst key={b.id} x={b.x} y={b.y} size={b.size} />
-        ))}
+        {effects.map((e) =>
+          e.type === 'pop' ? (
+            <PopBurst key={e.id} x={e.x} y={e.y} size={e.size} />
+          ) : e.type === 'flyaway' ? (
+            <FlyAway key={e.id} x={e.x} y={e.y} model={e.model} />
+          ) : (
+            <ChirpNote key={e.id} x={e.x} y={e.y} />
+          ),
+        )}
       </View>
 
       <View
@@ -162,6 +182,16 @@ export function Game() {
           }}
         >
           <Text style={styles.resetText}>↺</Text>
+        </Pressable>
+        <Pressable
+          style={[styles.reset, { top: insets.top + 12, left: insets.left + 12 }]}
+          delayLongPress={1500}
+          onLongPress={() => {
+            void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+            onExit();
+          }}
+        >
+          <Text style={styles.resetText}>⌂</Text>
         </Pressable>
       </View>
     </View>

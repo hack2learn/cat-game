@@ -1,4 +1,4 @@
-export type CreatureKind = 'fish' | 'clownfish' | 'puffer' | 'jellyfish' | 'crab' | 'octopus';
+export type CreatureKind = 'fish' | 'clownfish' | 'puffer' | 'jellyfish' | 'crab' | 'octopus' | 'bluebird' | 'robin' | 'canary' | 'parrot';
 /** straight: bounces in lines; circle: turns at a constant rate; wander: turn rate drifts randomly. */
 export type CreatureMotion = 'straight' | 'circle' | 'wander';
 
@@ -59,9 +59,14 @@ export const KIND_COLORS: Record<CreatureKind, string[]> = {
   jellyfish: ['#F48FB1'],
   crab: ['#E53935'],
   octopus: ['#AB47BC'],
+  bluebird: ['#42A5F5'],
+  robin: ['#A1887F'],
+  canary: ['#FDD835'],
+  parrot: ['#43A047', '#E53935'],
 };
 
-const KINDS = Object.keys(KIND_COLORS) as CreatureKind[];
+export const OCEAN_KINDS: readonly CreatureKind[] = ['fish', 'clownfish', 'puffer', 'jellyfish', 'crab', 'octopus'];
+export const BIRD_KINDS: readonly CreatureKind[] = ['bluebird', 'robin', 'canary', 'parrot'];
 
 // Per-load prefix: a hot reload re-runs this module and resets the counter while creatures
 // created by the previous load are still on screen, so bare counters would collide.
@@ -81,8 +86,8 @@ function randomMotion(rng: Rng): Pick<CreatureModel, 'motion' | 'turnRate'> {
   return { motion: r < CIRCLE_CHANCE + WANDER_CHANCE ? 'wander' : 'straight', turnRate: 0 };
 }
 
-export function createCreature(bounds: Bounds, rng: Rng = Math.random): CreatureModel {
-  const kind = pick(KINDS, rng);
+export function createCreature(bounds: Bounds, kinds: readonly CreatureKind[], rng: Rng = Math.random): CreatureModel {
+  const kind = pick(kinds, rng);
   const color = pick(KIND_COLORS[kind], rng);
   const size = Math.min(220, Math.max(90, Math.min(bounds.width, bounds.height) * (0.2 + 0.08 * rng())));
   const x = rng() * Math.max(0, bounds.width - size);

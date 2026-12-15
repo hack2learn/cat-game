@@ -42,11 +42,14 @@ Keep the terminal running while you play. Edits to the code reload on the device
 
 ## Playing
 
-- Tap a creature: big ones split into 3, medium ones into 2, small ones pop. Every hit adds 1 to the counter.
+- The start screen shows two maps: **Ocean** and **Tree**. Tap one to play it. Each map's counter starts at 0.
+- Ocean — tap a creature: big ones split into 3, medium ones into 2, small ones pop. Every hit adds 1 to the counter.
+- Tree — birds fly around a tree and a random bird chirps every few seconds (a ♪ appears above it). Tapping a bird makes it chirp and fly off the screen; every hit adds 1 to the counter.
 - Multiple paws (fingers) at once all count.
 - A new creature appears every few seconds, up to 8 on screen.
 - Reset the counter: **press and hold** the ↺ button in the top-right corner for 1.5 seconds. Short taps do nothing, so the cat can't reset it.
-- The pop sound plays even with the silent switch on. Turn the volume down if the cat doesn't like it.
+- Back to the map picker: **press and hold** the ⌂ button in the top-left corner for 1.5 seconds.
+- Sounds play even with the silent switch on. Turn the volume down if the cat doesn't like it.
 
 Tip for cats: turn on **Guided Access** (Settings → Accessibility → Guided Access, then triple-click the side/home button in the game) so paws can't leave the app or open Control Center.
 
@@ -61,8 +64,15 @@ Tip for cats: turn on **Guided Access** (Settings → Accessibility → Guided A
 | Path | Purpose |
 | --- | --- |
 | `src/game/spawn.ts` | Game rules and tunable numbers (spawn rate, split counts, sizes, hit radius) |
-| `src/game/Game.tsx` | Game screen: touches, counter, reset button, sound, haptics |
+| `src/MapSelect.tsx` | Start screen: map picker |
+| `src/game/maps.ts` | Map definitions (creatures, hit behavior, sound, scene) |
+| `src/game/Game.tsx` | Game screen: touches, counter, reset and home buttons, sound, haptics, ambient chirps |
+| `src/game/OceanScene.tsx` | Ocean background (water, seabed, bubbles) |
+| `src/game/TreeScene.tsx` | Tree background (sky, tree, grass) |
 | `src/game/Creature.tsx` | One swimming creature (movement and wall bounces) |
 | `src/game/CreatureArt.tsx` | SVG drawings of the creatures |
 | `src/game/PopBurst.tsx` | Bubble burst shown on each hit |
+| `src/game/FlyAway.tsx` | A tapped bird flying off the screen |
+| `src/game/ChirpNote.tsx` | ♪ shown when a bird chirps |
 | `scripts/generate-pop-sound.mjs` | Regenerates `assets/pop.wav` (`node scripts/generate-pop-sound.mjs`) |
+| `scripts/generate-chirp-sound.mjs` | Regenerates `assets/chirp.wav` (`node scripts/generate-chirp-sound.mjs`) |

@@ -121,10 +121,34 @@ function renderKind(kind: CreatureKind, color: string) {
           <Eye x={60} y={38} />
         </>
       );
+    case 'bluebird':
+    case 'robin':
+    case 'canary':
+    case 'parrot':
+      return (
+        <>
+          <Polygon points="26,52 4,40 8,64" fill={color} />
+          <Ellipse cx={50} cy={56} rx={28} ry={22} fill={color} />
+          <Ellipse
+            cx={56}
+            cy={64}
+            rx={16}
+            ry={10}
+            fill={kind === 'robin' ? '#FF7043' : '#FFF3E0'}
+            opacity={kind === 'robin' ? 1 : 0.75}
+          />
+          <Path d="M34 50 Q48 28 64 52 Z" fill={color} stroke="#000" strokeOpacity={0.2} strokeWidth={2} />
+          <Circle cx={74} cy={40} r={16} fill={color} />
+          <Polygon points="88,35 100,41 88,47" fill="#FFA000" />
+          <Eye x={79} y={36} />
+          <Line x1={46} y1={76} x2={44} y2={88} stroke="#FFA000" strokeWidth={3} />
+          <Line x1={56} y1={76} x2={58} y2={88} stroke="#FFA000" strokeWidth={3} />
+        </>
+      );
   }
 }
 
-/** Sea creature drawn facing right in a 100×100 viewBox. */
+/** Creature drawn facing right in a 100×100 viewBox. */
 export function CreatureArt({ kind, color, size }: Props) {
   return (
     <Svg width={size} height={size} viewBox="0 0 100 100">
