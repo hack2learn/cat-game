@@ -11,11 +11,9 @@ import { FlyAway } from './FlyAway';
 import type { MapDef } from './maps';
 import { PopBurst } from './PopBurst';
 import {
-  AUTO_SPAWN_MAX_POPULATION,
   createCreature,
   type CreatureModel,
   HIT_RADIUS_FACTOR,
-  INITIAL_CREATURES,
   MAX_TOTAL_CREATURES,
   SPAWN_INTERVAL_MS,
   splitCreature,
@@ -26,19 +24,21 @@ type Effect =
   | { id: number; type: 'flyaway'; x: number; y: number; model: CreatureModel }
   | { id: number; type: 'note'; x: number; y: number };
 
-const EFFECT_LIFETIME_MS = { pop: 500, flyaway: 900, note: 1200 } as const;
+const EFFECT_LIFETIME_MS = { pop: 500, flyaway: 1200, note: 1200 } as const;
 
 export function Game({ map, onExit }: { map: MapDef; onExit: () => void }) {
   const dims = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const boundsW = useSharedValue(dims.width);
   const boundsH = useSharedValue(dims.height);
-  const perches = useSharedValue<number[]>(map.perches ? map.perches(dims.width, dims.height) : []);
+  const initialPerches = map.perches ? map.perches(dims.width, dims.height) : [];
+  const perches = useSharedValue<number[]>(initialPerches);
+  const perchTaken = useSharedValue<number[]>(new Array(initialPerches.length / 2).fill(0));
   const dimsRef = useRef(dims);
   dimsRef.current = dims;
 
   const [creatures, setCreatures] = useState<CreatureModel[]>(() =>
-    Array.from({ length: INITIAL_CREATURES }, () => createCreature(dims, map.kinds)),
+    Array.from({ length: map.initialCreatures }, () => createCreature(dims, map.kinds)),
   );
   const [count, setCount] = useState(0);
   const [effects, setEffects] = useState<Effect[]>([]);
@@ -60,7 +60,8 @@ export function Game({ map, onExit }: { map: MapDef; onExit: () => void }) {
     boundsW.value = dims.width;
     boundsH.value = dims.height;
     perches.value = map.perches ? map.perches(dims.width, dims.height) : [];
-  }, [dims.width, dims.height, boundsW, boundsH, perches, map]);
+    perchTaken.value = new Array(perches.value.length / 2).fill(0);
+  }, [dims.width, dims.height, boundsW, boundsH, perches, perchTaken, map]);
 
   useEffect(() => {
     void setAudioModeAsync({ playsInSilentMode: true });
@@ -69,7 +70,7 @@ export function Game({ map, onExit }: { map: MapDef; onExit: () => void }) {
   useEffect(() => {
     const timer = setInterval(() => {
       setCreatures((prev) =>
-        prev.length < AUTO_SPAWN_MAX_POPULATION ? [...prev, createCreature(dimsRef.current, map.kinds)] : prev,
+        prev.length < map.maxPopulation ? [...prev, createCreature(dimsRef.current, map.kinds)] : prev,
       );
     }, SPAWN_INTERVAL_MS);
     return () => clearInterval(timer);
@@ -151,7 +152,7 @@ export function Game({ map, onExit }: { map: MapDef; onExit: () => void }) {
 
       <View style={StyleSheet.absoluteFill} onTouchStart={onTouchStart}>
         {creatures.map((c) => (
-          <Creature key={c.id} model={c} boundsW={boundsW} boundsH={boundsH} perches={perches} register={register} />
+          <Creature key={c.id} model={c} boundsW={boundsW} boundsH={boundsH} perches={perches} perchTaken={perchTaken} register={register} />
         ))}
         {effects.map((e) =>
           e.type === 'pop' ? (

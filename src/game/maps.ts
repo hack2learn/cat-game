@@ -2,9 +2,9 @@ import type { ComponentType } from 'react';
 import type { SharedValue } from 'react-native-reanimated';
 
 import { OceanScene } from './OceanScene';
-import { BIRD_KINDS, type CreatureKind, OCEAN_KINDS } from './spawn';
+import { AUTO_SPAWN_MAX_POPULATION, BIRD_KINDS, type CreatureKind, INITIAL_CREATURES, OCEAN_KINDS } from './spawn';
 import { TreeScene } from './TreeScene';
-import { perchSegments } from './treeLayout';
+import { perchSlots } from './treeLayout';
 
 export type MapId = 'ocean' | 'tree';
 
@@ -25,8 +25,11 @@ export interface MapDef {
   hitSound: number;
   /** Random creatures chirp on their own every few seconds. */
   ambientChirp: boolean;
-  /** Pixel perch segments [x1,y1,x2,y2,...] where creatures land; null = never land. */
+  /** Pixel foot points [x1,y1,...] where creatures land; null = never land. */
   perches: ((width: number, height: number) => number[]) | null;
+  initialCreatures: number;
+  /** Auto-spawn only while fewer than this are on screen. */
+  maxPopulation: number;
   Scene: ComponentType<SceneProps>;
   previewKind: CreatureKind;
   previewColor: string;
@@ -43,6 +46,8 @@ export const MAPS: Record<MapId, MapDef> = {
     ambientChirp: false,
     Scene: OceanScene,
     perches: null,
+    initialCreatures: INITIAL_CREATURES,
+    maxPopulation: AUTO_SPAWN_MAX_POPULATION,
     previewKind: 'clownfish',
     previewColor: '#FF7043',
     previewBg: '#0288D1',
@@ -55,7 +60,9 @@ export const MAPS: Record<MapId, MapDef> = {
     hitSound: require('../../assets/chirp.wav'),
     ambientChirp: true,
     Scene: TreeScene,
-    perches: perchSegments,
+    perches: perchSlots,
+    initialCreatures: 3,
+    maxPopulation: 5,
     previewKind: 'bluebird',
     previewColor: '#42A5F5',
     previewBg: '#7CB342',

@@ -1,3 +1,5 @@
+import { View } from 'react-native';
+import Animated, { type SharedValue, useAnimatedStyle } from 'react-native-reanimated';
 import Svg, { Circle, Ellipse, G, Line, Path, Polygon } from 'react-native-svg';
 
 import type { CreatureKind } from './spawn';
@@ -6,6 +8,8 @@ interface Props {
   kind: CreatureKind;
   color: string;
   size: number;
+  /** Wing phase in radians; birds only. Given: the wing is drawn as a separate flapping layer. */
+  flap?: SharedValue<number>;
 }
 
 function Eye({ x, y }: { x: number; y: number }) {
@@ -46,7 +50,7 @@ const CRAB_LEGS = [0, 1, 2].flatMap((i) => {
   ];
 });
 
-function renderKind(kind: CreatureKind, color: string) {
+function renderKind(kind: CreatureKind, color: string, wing = true) {
   switch (kind) {
     case 'fish':
       return (
@@ -137,7 +141,7 @@ function renderKind(kind: CreatureKind, color: string) {
             fill={kind === 'robin' ? '#FF7043' : '#FFF3E0'}
             opacity={kind === 'robin' ? 1 : 0.75}
           />
-          <Path d="M34 50 Q48 28 64 52 Z" fill={color} stroke="#000" strokeOpacity={0.2} strokeWidth={2} />
+          {wing && <Wing color={color} />}
           <Circle cx={74} cy={40} r={16} fill={color} />
           <Polygon points="88,35 100,41 88,47" fill="#FFA000" />
           <Eye x={79} y={36} />
@@ -148,8 +152,34 @@ function renderKind(kind: CreatureKind, color: string) {
   }
 }
 
-/** Creature drawn facing right in a 100×100 viewBox. */
-export function CreatureArt({ kind, color, size }: Props) {
+function Wing({ color }: { color: string }) {
+  return <Path d="M34 50 Q48 28 64 52 Z" fill={color} stroke="#000" strokeOpacity={0.2} strokeWidth={2} />;
+}
+
+function FlappingBird({ kind, color, size, flap }: Props & { flap: SharedValue<number> }) {
+  const wingStyle = useAnimatedStyle(() => ({
+    transform: [{ scaleY: 0.3 + 0.7 * Math.cos(flap.value) }],
+  }));
+  return (
+    <View style={{ width: size, height: size }}>
+      <Svg width={size} height={size} viewBox="0 0 100 100">
+        {renderKind(kind, color, false)}
+      </Svg>
+      <Animated.View
+        pointerEvents="none"
+        style={[{ position: 'absolute', left: 0, top: 0, width: size, height: size, transformOrigin: '50% 51%' }, wingStyle]}
+      >
+        <Svg width={size} height={size} viewBox="0 0 100 100">
+          <Wing color={color} />
+        </Svg>
+      </Animated.View>
+    </View>
+  );
+}
+
+/** Creature drawn facing right in a 100×100 viewBox. Birds given `flap` beat their wing. */
+export function CreatureArt({ kind, color, size, flap }: Props) {
+  if (flap) return <FlappingBird kind={kind} color={color} size={size} flap={flap} />;
   return (
     <Svg width={size} height={size} viewBox="0 0 100 100">
       {renderKind(kind, color)}

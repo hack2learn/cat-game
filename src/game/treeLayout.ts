@@ -25,16 +25,30 @@ export const PERCH_MIN_S = 3;
 export const PERCH_MAX_S = 6;
 /** pt/s while flying to the perch. */
 export const APPROACH_SPEED = 140;
-export const TAKEOFF_SPEED_MIN = 60;
-export const TAKEOFF_SPEED_MAX = 90;
+export const TAKEOFF_SPEED_MIN = 50;
+export const TAKEOFF_SPEED_MAX = 110;
 
-/** Flat pixel segments [x1,y1,x2,y2, ...] of the branch tops (where feet stand), clipped to [PERCH_T_MIN, PERCH_T_MAX]. */
-export function perchSegments(width: number, height: number): number[] {
-  const top = (BRANCH_WIDTH * Math.min(width, height)) / 2;
+export const PERCH_SLOT_SPACING = 0.16;
+/** Wing beats per second while flying / flying away. */
+export const FLAP_HZ = 4;
+export const FLAP_HZ_FLYAWAY = 7;
+
+/**
+ * Flat foot points [x1,y1,x2,y2,...] in px on the branch tops. Each branch gets
+ * max(1, floor(len / (PERCH_SLOT_SPACING·m))) evenly spaced slots over [PERCH_T_MIN, PERCH_T_MAX], m = min(w,h).
+ */
+export function perchSlots(width: number, height: number): number[] {
+  const m = Math.min(width, height);
+  const top = (BRANCH_WIDTH * m) / 2;
   const out: number[] = [];
   for (const b of TREE_BRANCHES) {
-    for (const t of [PERCH_T_MIN, PERCH_T_MAX]) {
-      out.push((b.x1 + t * (b.x2 - b.x1)) * width, (b.y1 + t * (b.y2 - b.y1)) * height - top);
+    const dx = (b.x2 - b.x1) * width;
+    const dy = (b.y2 - b.y1) * height;
+    const len = Math.hypot(dx, dy) * (PERCH_T_MAX - PERCH_T_MIN);
+    const k = Math.max(1, Math.floor(len / (PERCH_SLOT_SPACING * m)));
+    for (let i = 0; i < k; i++) {
+      const t = PERCH_T_MIN + ((i + 0.5) / k) * (PERCH_T_MAX - PERCH_T_MIN);
+      out.push(b.x1 * width + t * dx, b.y1 * height + t * dy - top);
     }
   }
   return out;

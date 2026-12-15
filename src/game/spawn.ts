@@ -77,7 +77,8 @@ function pick<T>(items: readonly T[], rng: Rng): T {
   return items[Math.min(items.length - 1, Math.floor(rng() * items.length))];
 }
 
-function randomMotion(rng: Rng): Pick<CreatureModel, 'motion' | 'turnRate'> {
+export function randomMotion(rng: Rng): Pick<CreatureModel, 'motion' | 'turnRate'> {
+  'worklet';
   const r = rng();
   if (r < CIRCLE_CHANCE) {
     const magnitude = CIRCLE_TURN_MIN + (CIRCLE_TURN_MAX - CIRCLE_TURN_MIN) * rng();
